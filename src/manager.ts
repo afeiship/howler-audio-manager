@@ -1,8 +1,12 @@
 import { Howl, Howler } from 'howler';
+import type { HowlOptions } from 'howler';
 import type {
   AudioManagerOptions,
   PlayOptions,
   PlayUrlOptions,
+  PreloadUrlOptions,
+  HowlSettings,
+  UrlHowlOptions,
   AudioEventType,
   AudioEventPayload,
   EventSubscription,
@@ -15,6 +19,7 @@ export class AudioManager<K extends string | number = string> {
   private preloadPromises = new Map<string, Promise<void>>();
   private activeUrlHowl: Howl | null = null;
   private globalVolume = 1.0;
+  private howlSettings: HowlSettings = {};
   private listeners = new Map<AudioEventType, Set<(payload: AudioEventPayload<K>) => void>>();
 
   private HowlConstructor: typeof Howl;
@@ -26,6 +31,7 @@ export class AudioManager<K extends string | number = string> {
   ) {
     this.HowlConstructor = inject?.HowlClass ?? Howl;
     this.HowlerInstance = inject?.HowlerObj ?? Howler;
+    this.howlSettings = options?.howl ?? {};
     if (typeof options?.defaultVolume === 'number') {
       this.setGlobalVolume(options.defaultVolume);
     }
@@ -40,6 +46,7 @@ export class AudioManager<K extends string | number = string> {
       this.effectCache.get(key)!.unload();
     }
     const howl = new this.HowlConstructor({
+      ...this.howlSettings,
       src: [url],
       preload: true
     });
@@ -124,7 +131,7 @@ export class AudioManager<K extends string | number = string> {
     }
   }
 
-  preloadUrl(url: string): Promise<void> {
+  preloadUrl(url: string, options?: PreloadUrlOptions): Promise<void> {
     const existing = this.urlAudioCache.get(url);
     if (existing && existing.state() === 'loaded') {
       return Promise.resolve();
@@ -137,7 +144,8 @@ export class AudioManager<K extends string | number = string> {
 
     // A howl in a terminal failed state (unloaded after error) must be replaced
     // so a fresh instance can retry the load.
-    const howl = existing && existing.state() !== 'unloaded' ? existing : this.createUrlHowl(url);
+    const howl =
+      existing && existing.state() !== 'unloaded' ? existing : this.createUrlHowl(url, options);
 
     const promise = new Promise<void>((resolve, reject) => {
       howl.once('load', () => {
@@ -161,15 +169,21 @@ export class AudioManager<K extends string | number = string> {
     return promise;
   }
 
-  preloadUrls(urls: string[]): Promise<void[]> {
-    return Promise.all(urls.map((url) => this.preloadUrl(url)));
+  preloadUrls(urls: string[], options?: PreloadUrlOptions): Promise<void[]> {
+    return Promise.all(urls.map((url) => this.preloadUrl(url, options)));
   }
 
-  private createUrlHowl(url: string): Howl {
-    const howl = new this.HowlConstructor({
+  private createUrlHowl(url: string, options?: UrlHowlOptions): Howl {
+    const howlOptions: HowlOptions = {
+      ...this.howlSettings,
+      ...options?.howl,
       src: [url],
       preload: true
-    });
+    };
+    if (options?.html5 !== undefined) {
+      howlOptions.html5 = options.html5;
+    }
+    const howl = new this.HowlConstructor(howlOptions);
     howl.on('load', () => {
       this.emit('load', { type: 'url', url });
     });
@@ -182,7 +196,7 @@ export class AudioManager<K extends string | number = string> {
   }
 
   playUrl(url: string, options?: PlayUrlOptions): number {
-    const howl = this.urlAudioCache.get(url) || this.createUrlHowl(url);
+    const howl = this.urlAudioCache.get(url) || this.createUrlHowl(url, options);
 
     // Singleton mutex: stop currently active URL audio if singleton !== false
     const isSingleton = options?.singleton !== false;

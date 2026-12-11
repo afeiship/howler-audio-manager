@@ -134,8 +134,11 @@ function PlayButton() {
 
 ```typescript
 new AudioManager<K extends string | number = string>(
-  options?: { defaultVolume?: number },       // defaults to 1.0
-  inject?: { HowlClass?: typeof Howl; HowlerObj?: typeof Howler }  // test/DI hooks
+  options?: {
+    defaultVolume?: number; // defaults to 1.0
+    howl?: Partial<Omit<HowlOptions, 'src'>>; // default Howler options for every Howl
+  },
+  inject?: { HowlClass?: typeof Howl; HowlerObj?: typeof Howler } // test/DI hooks
 );
 ```
 
@@ -164,15 +167,19 @@ audioManager.removeEffect(SoundEffect.Click);
 
 | Method | Signature | Description |
 | --- | --- | --- |
-| `preloadUrl` | `(url: string) => Promise<void>` | Warm up one url in the background; resolves on `load`, rejects on `loaderror`. |
-| `preloadUrls` | `(urls: string[]) => Promise<void[]>` | Parallel warm-up for a batch of urls. |
+| `preloadUrl` | `(url: string, options?: PreloadUrlOptions) => Promise<void>` | Warm up one url in the background; resolves on `load`, rejects on `loaderror`. |
+| `preloadUrls` | `(urls: string[], options?: PreloadUrlOptions) => Promise<void[]>` | Parallel warm-up for a batch of urls. |
 | `playUrl` | `(url: string, options?: PlayUrlOptions) => number` | Play on demand (created and cached if missing). |
 | `stopUrl` | `(url: string) => void` | Stop a playing url audio. |
 
-`PlayUrlOptions` extends `PlayOptions` with:
+`PlayUrlOptions` / `PreloadUrlOptions` extend playback options with:
 
 - `loop?: boolean` — loop playback.
 - `singleton?: boolean` (default `true`) — keep a single active URL channel; set `false` to allow concurrent plays.
+- `html5?: boolean` — force Howler to use HTML5 Audio for this URL. This avoids Web Audio XHR decoding for remote audio when CORS prevents `ArrayBuffer` decoding.
+- `howl?: Partial<Omit<HowlOptions, 'src'>>` — additional Howler options applied when the URL's Howl instance is created.
+
+The constructor `howl` option applies the same Howler defaults to every created Howl; URL-level `howl` and `html5` settings override those defaults.
 
 ```typescript
 // Preload next lesson while the user is on the current one
@@ -180,6 +187,9 @@ await audioManager.preloadUrls([nextUrl1, nextUrl2]);
 
 // Singleton voice channel (default)
 audioManager.playUrl(voiceUrl, { loop: false });
+
+// Remote voice that should avoid Web Audio XHR decoding
+audioManager.playUrl(voiceUrl, { html5: true });
 
 // Allow concurrent BGM + voice
 audioManager.playUrl(bgmUrl, { loop: true, singleton: false });

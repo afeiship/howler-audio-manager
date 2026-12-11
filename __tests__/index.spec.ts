@@ -125,6 +125,48 @@ describe('AudioManager - Dynamic URL Audio', () => {
     await expect(manager.preloadUrls(urls)).resolves.toHaveLength(2);
   });
 
+  test('playUrl should merge manager, Howl, and html5 settings', () => {
+    const url = 'https://example.com/howl-options.mp3';
+    const localManager = new AudioManager(
+      { defaultVolume: 1.0, howl: { mute: true, html5: true } },
+      { HowlClass: MockHowl as any, HowlerObj: MockHowler as any }
+    );
+
+    localManager.playUrl(url, { howl: { loop: false }, html5: false });
+
+    const howl = createdHowls[createdHowls.length - 1] as MockHowl;
+    expect(howl.options).toMatchObject({
+      src: [url],
+      preload: true,
+      mute: true,
+      loop: false,
+      html5: false
+    });
+  });
+
+  test('preloadUrl should apply URL-level Howl settings', async () => {
+    const url = 'https://example.com/preload-howl-options.mp3';
+    await expect(
+      manager.preloadUrl(url, { html5: true, howl: { mute: true } })
+    ).resolves.toBeUndefined();
+
+    const howl = createdHowls[createdHowls.length - 1] as MockHowl;
+    expect(howl.options.html5).toBe(true);
+    expect(howl.options.mute).toBe(true);
+  });
+
+  test('loadEffect should apply manager-level Howl settings', () => {
+    const localManager = new AudioManager(
+      { howl: { html5: true, mute: true } },
+      { HowlClass: MockHowl as any, HowlerObj: MockHowler as any }
+    );
+
+    localManager.loadEffect('click', 'https://example.com/click.mp3');
+    const howl = createdHowls[createdHowls.length - 1] as MockHowl;
+    expect(howl.options.html5).toBe(true);
+    expect(howl.options.mute).toBe(true);
+  });
+
   test('stopUrl should stop target url audio', () => {
     const url = 'https://example.com/voice.mp3';
     let stopped = false;
@@ -434,4 +476,3 @@ describe('AudioManager - Global Volume', () => {
     expect(manager.getGlobalVolume()).toBe(0.9);
   });
 });
-

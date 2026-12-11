@@ -1,6 +1,20 @@
+import type { HowlOptions } from 'howler';
+
+/** Howler options that callers may override; `src` and `preload` are managed by AudioManager. */
+export type HowlSettings = Partial<Omit<HowlOptions, 'src'>>;
+
 export interface AudioManagerOptions {
   /** Default global volume (0.0 to 1.0), defaults to 1.0 */
   defaultVolume?: number;
+  /** Default Howler options applied to every Howl instance created by this manager. */
+  howl?: HowlSettings;
+}
+
+export interface UrlHowlOptions {
+  /** Shorthand for forcing HTML5 Audio for this URL, useful when remote audio cannot be decoded through XHR. */
+  html5?: boolean;
+  /** Additional Howler options applied when this URL's Howl instance is created. */
+  howl?: HowlSettings;
 }
 
 export interface PlayOptions {
@@ -16,12 +30,14 @@ export interface PlayOptions {
   onStop?: (soundId: number) => void;
 }
 
-export interface PlayUrlOptions extends PlayOptions {
+export interface PlayUrlOptions extends PlayOptions, UrlHowlOptions {
   /** Whether to loop the audio, defaults to false */
   loop?: boolean;
   /** Whether to stop currently playing URL audio, defaults to true */
   singleton?: boolean;
 }
+
+export type PreloadUrlOptions = UrlHowlOptions;
 
 export type AudioEventType = 'play' | 'end' | 'stop' | 'pause' | 'error' | 'load' | 'volume';
 
