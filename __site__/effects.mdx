@@ -1,0 +1,61 @@
+import { EffectsDemo } from './_demos/effects-demo';
+
+# 预设音效
+
+适合「已知、固定、要即时响应」的短音效：按钮点击、操作成功、失败提示。
+
+```ts
+const audio = new AudioManager<Sfx>();
+audio.loadEffects({
+  click: '/audio/click.mp3',
+  success: '/audio/success.mp3',
+  fail: '/audio/fail.mp3'
+});
+
+audio.playEffect('click');
+```
+
+## 装载
+
+```ts
+loadEffect(key: K, url: string): void
+loadEffects(map: Record<K, string>): void
+```
+
+- 内部固定 `preload: true`，所以 `loadEffect` 之后不用等就能播；`src` / `preload` 由 manager 管理，`options.howl` 里给的同名字段会被覆盖。
+- 同一个 key 重复 `loadEffect` 会先 `unload()` 旧实例再换成新的 —— 换资源就是这样做的。
+- `loadEffects` 里数字型 key（`{ 1: 'a.mp3' }`）会被转成 number，与 `AudioManager<number>` 一致。
+
+## 播放
+
+```ts
+playEffect(key: K, options?: PlayOptions): number | undefined
+```
+
+- 播放前会 `stop()` 上一次播放：快速连点不会叠成噪音。
+- `options.volume` 只影响这一次播放，`end` / `stop` 后自动还原成 1。
+- key 不存在时 `console.warn` 一句并返回 `undefined`（不抛错，避免一次漏配把整条链路炸掉）。
+- 每次播放前会清掉旧的 `play` / `end` / `stop` / `playerror` 回调，防止上一轮的闭包残留。
+
+## 停止与移除
+
+```ts
+stopEffect(key: K): void   // 停，但实例还在缓存里
+removeEffect(key: K): void // unload + 从缓存删除
+hasEffect(key: K): boolean
+```
+
+## 在线示例
+
+<EffectsDemo />
+
+## 类型约束
+
+`AudioManager<K extends string | number>`，`K` 就是你自己的枚举 / 联合类型：
+
+```ts
+const audio = new AudioManager<Sfx>();
+audio.playEffect('typo'); // ❌ 编译期就报错
+```
+
+代价是运行时**不做** key 校验（`loadEffects` 传进来的对象本来就是 `Record<K, string>`），所以漏配只会在播放时 `console.warn`。

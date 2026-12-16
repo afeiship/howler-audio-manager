@@ -17,6 +17,11 @@
 - **Dual-layer events**: per-call callbacks (`onStart`/`onEnd`/`onError`/`onStop`) plus a global event bus whose subscription returns `{ destroy }` — no `off()` needed.
 - **React ready**: optional Provider + hooks (`useAudio`, `useAudioEvent`, `useGlobalVolume`, `usePreload`) with auto cleanup — `react` is an optional peer dependency, non-React projects are unaffected.
 
+## Documentation
+
+- 在线文档（含可点击试听的 demo）：<https://afeiship.github.io/howler-audio-manager/>
+- 页面：概览 / 预设音效 / URL 音频 / 事件 / React 接入 / API
+
 ## Installation
 
 ```shell
@@ -138,7 +143,7 @@ new AudioManager<K extends string | number = string>(
     defaultVolume?: number; // defaults to 1.0
     howl?: Partial<Omit<HowlOptions, 'src'>>; // default Howler options for every Howl
   },
-  inject?: { HowlClass?: typeof Howl; HowlerObj?: typeof Howler } // test/DI hooks
+  inject?: { HowlClass?: typeof Howl; HowlerObj?: HowlerLike } // test/DI hooks
 );
 ```
 
@@ -249,13 +254,30 @@ useEffect(() => {
 }, []);
 ```
 
+## Live demos
+
+文档站里每个 demo 用的是真实音频（生成的正弦音），点一下就能听：
+
+| 页面 | 演示内容 |
+| --- | --- |
+| [首页](https://afeiship.github.io/howler-audio-manager/) | 三个预设音效 + 全局音量 + 静音 + `stopAll` |
+| [预设音效](https://afeiship.github.io/howler-audio-manager/effects) | `hasEffect` / `removeEffect` / 重新 `loadEffect` |
+| [URL 音频](https://afeiship.github.io/howler-audio-manager/url-audio) | `playUrl` 单例抢占、`loop`、`preloadUrl` |
+| [事件](https://afeiship.github.io/howler-audio-manager/events) | 全局事件总线的实时日志 |
+| [React 接入](https://afeiship.github.io/howler-audio-manager/react-hooks) | `useGlobalVolume` 双向绑定、`usePreload`、`useAudioEvent('end')` |
+
 ## Development
 
 ```shell
 pnpm install
-pnpm run build   # tsup -> dist/index.cjs.js, dist/index.esm.js, dist/index.umd.js, dist/index.d.ts
-bun test         # unit tests
+pnpm dev          # rslib watch 构建
+pnpm test         # vitest（jsdom）
+pnpm build        # dist/index.mjs + index.cjs + index.d.ts
+pnpm docs:dev     # 文档站 http://localhost:3000
+pnpm docs:build   # 静态站点 -> doc_build
 ```
+
+文档站在 `__site__/`（Rspress v2），demo 与试听音频在 `__site__/_demos/` 和 `__site__/public/audio/`。
 
 ## License
 

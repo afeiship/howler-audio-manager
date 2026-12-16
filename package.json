@@ -1,46 +1,37 @@
 {
+  "name": "@jswork/howler-audio-manager",
+  "version": "1.0.4",
   "description": "Howler.js audio manager, enum-driven sounds for H5.",
-  "devDependencies": {
-    "@happy-dom/global-registrator": "^21.0.3",
-    "@jswork/style-guide": "^1.0.3",
-    "@jswork/tsup-banner": "^1.0.4",
-    "@swc/core": "^1.5.5",
-    "@testing-library/react": "^16.3.3",
-    "@types/howler": "^2.2.12",
-    "@types/jest": "^29.5.12",
-    "@types/node": "^20.12.11",
-    "@types/react": "^18.3.31",
-    "@types/react-dom": "^18.3.7",
-    "esbuild-plugin-replace": "^1.4.0",
-    "esbuild-plugin-umd-wrapper": "^3.0.0",
-    "howler": "^2.2.4",
-    "prettier": "^3.3.3",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "tsup": "^8.2.4",
-    "typescript": "^4.9.5"
+  "type": "module",
+  "npmClient": "pnpm",
+  "packageManager": "pnpm@10.22.0",
+  "main": "dist/index.cjs",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./package.json": "./package.json"
   },
   "files": [
-    "src",
-    "dist"
+    "dist",
+    "llms.txt"
   ],
-  "homepage": "https://js.work",
-  "keywords": [
-    "howler",
-    "audio-manager",
-    "h5-audio",
-    "sound-effects",
-    "audio-management",
-    "howlerjs",
-    "dual-caching",
-    "audio-playback",
-    "memory-leak-prevention"
-  ],
-  "license": "MIT",
-  "main": "dist/index.cjs.js",
-  "module": "dist/index.esm.js",
-  "name": "@jswork/howler-audio-manager",
-  "npmClient": "pnpm",
+  "scripts": {
+    "build": "rslib",
+    "dev": "rslib --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "docs:dev": "rspress dev",
+    "docs:build": "rspress build && node scripts/stamp.mjs",
+    "docs:preview": "rspress preview",
+    "release": "release-it",
+    "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build"
+  },
   "peerDependencies": {
     "howler": "^2.2.4",
     "react": ">=16.8.0"
@@ -53,16 +44,44 @@
       "optional": true
     }
   },
-  "prettier": "@jswork/style-guide/prettier",
+  "devDependencies": {
+    "@jswork/build-stamp": "^1.0.1",
+    "@jswork/react-pwa-promotion": "^1.1.1",
+    "@microsoft/api-extractor": "^7.61.1",
+    "@rsbuild/plugin-react": "^2.1.1",
+    "@rslib/core": "^1.1.2",
+    "@rspress/core": "^2.2.0",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@types/howler": "^2.2.12",
+    "@types/node": "^20.12.11",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.0.1",
+    "howler": "^2.2.4",
+    "jsdom": "^29.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "release-it": "^21.0.2",
+    "typescript": "^5.5.4",
+    "vitest": "^4.1.2"
+  },
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org"
   },
-  "scripts": {
-    "build": "tsup",
-    "release": "release-it",
-    "test": "bun test"
-  },
-  "types": "dist/index.d.ts",
-  "version": "1.0.4"
+  "homepage": "https://js.work",
+  "license": "MIT",
+  "keywords": [
+    "howler",
+    "audio-manager",
+    "h5-audio",
+    "sound-effects",
+    "audio-management",
+    "howlerjs",
+    "dual-caching",
+    "audio-playback",
+    "memory-leak-prevention"
+  ]
 }

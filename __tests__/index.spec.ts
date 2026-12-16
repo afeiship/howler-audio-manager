@@ -1,4 +1,4 @@
-import { describe, test, expect, spyOn, beforeEach } from 'bun:test';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 import { AudioManager } from '../src';
 import { MockHowl, MockHowler, createdHowls } from './mock-howler';
 
@@ -40,7 +40,7 @@ describe('AudioManager - Preset Effects', () => {
   });
 
   test('playEffect should warn and return undefined when key does not exist', () => {
-    const warnSpy = spyOn(console, 'warn');
+    const warnSpy = vi.spyOn(console, 'warn');
     const result = manager.playEffect('not_found');
     expect(result).toBeUndefined();
     expect(warnSpy).toHaveBeenCalled();
@@ -273,15 +273,17 @@ describe('AudioManager - Bugfix Coverage', () => {
   });
 
   test('loadEffects should support numeric keys', async () => {
-    manager.loadEffects({
+    // 同一个实例按数字 key 使用：测试里显式换成 number 泛型视图
+    const numericManager = manager as unknown as AudioManager<number>;
+    numericManager.loadEffects({
       1: 'https://example.com/u1.mp3',
       2: 'https://example.com/u2.mp3'
-    } as any);
-    expect(manager.hasEffect(1)).toBe(true);
-    expect(manager.hasEffect(2)).toBe(true);
+    });
+    expect(numericManager.hasEffect(1)).toBe(true);
+    expect(numericManager.hasEffect(2)).toBe(true);
 
     let started = false;
-    const soundId = manager.playEffect(1, {
+    const soundId = numericManager.playEffect(1, {
       onStart: () => {
         started = true;
       }
@@ -453,7 +455,7 @@ describe('AudioManager - Bugfix Coverage', () => {
     });
     expect(manager.hasEffect('beep')).toBe(false);
 
-    const warnSpy = spyOn(console, 'warn');
+    const warnSpy = vi.spyOn(console, 'warn');
     const result = manager.playEffect('beep');
     expect(result).toBeUndefined();
     expect(warnSpy).toHaveBeenCalled();

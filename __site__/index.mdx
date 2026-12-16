@@ -1,0 +1,68 @@
+import { BasicDemo } from './_demos/basic-demo';
+
+# howler-audio-manager
+
+> H5 / Web 音频管理，基于 howler.js：枚举驱动的预设音效 + 动态 URL 音频双缓存，单例播放，销毁不泄漏。
+
+声音资源不再散落在各处 `new Howl()`。业务只描述「我要放哪个音效 / 哪段音频」，缓存、防叠音、单例、事件、清理都交给一个 manager。
+
+## 安装
+
+```shell
+pnpm add @jswork/howler-audio-manager howler
+```
+
+`howler` 是必需的 peer 依赖；`react` 是可选的 peer 依赖（不用 hooks 就不会被引入）。
+
+## 30 秒接入
+
+```ts
+import { AudioManager } from '@jswork/howler-audio-manager';
+
+// 1. 用业务枚举约束 key
+export enum Sfx {
+  Click = 'CLICK',
+  Success = 'SUCCESS',
+  Fail = 'FAIL'
+}
+
+// 2. 资源表
+const SOUNDS: Record<Sfx, string> = {
+  [Sfx.Click]: '/audio/click.mp3',
+  [Sfx.Success]: '/audio/success.mp3',
+  [Sfx.Fail]: '/audio/fail.mp3'
+};
+
+// 3. 一个 manager 管全部
+const audio = new AudioManager<Sfx>();
+audio.loadEffects(SOUNDS);
+
+audio.playEffect(Sfx.Success);
+
+// 4. 页面/组件卸载时
+audio.destroy();
+```
+
+## 在线试听
+
+下面的按钮会真的出声（音频文件就放在文档站里）：
+
+<BasicDemo />
+
+## 它解决的问题
+
+| 常见做法 | 痛点 | 这里的做法 |
+| --- | --- | --- |
+| 每处 `new Howl()` | 重复下载、重复解码、实例到处飞 | `effectCache` 按 key 复用，`urlAudioCache` 按 url 复用 |
+| 动态音频（语音/TTS）各放各的 | 两段语音同时说话 | 默认单例通道，新音频自动停掉上一个 |
+| 快速连点 | 同一个音效叠成噪音 | 播放前先 `stop()`，天然防叠音 |
+| 组件卸载忘了停 | 后台一直播、内存不释放 | `destroy()` 卸载所有 Howl + 清空缓存与监听 |
+
+## 两套缓存
+
+| 缓存 | 索引 | 装载方式 | 适合 |
+| --- | --- | --- | --- |
+| `effectCache` | 业务枚举 key | `loadEffect` / `loadEffects`，`preload: true` | 按钮音、奖励音这类**固定、要即时响应**的短音效 |
+| `urlAudioCache` | 完整 URL | 首次 `playUrl` 或 `preloadUrl(s)` 时创建 | 语音、讲解、TTS 这类**运行时才知道地址**的长音频 |
+
+往下看：[预设音效](/effects) → [URL 音频](/url-audio) → [事件](/events) → [React 接入](/react-hooks) → [API](/api)。

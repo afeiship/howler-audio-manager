@@ -1,0 +1,90 @@
+# API
+
+## 导出
+
+```ts
+import {
+  AudioManager,          // 命名导出
+  AudioManagerProvider,  // React
+  useAudio,
+  useAudioEvent,
+  useGlobalVolume,
+  usePreload
+} from '@jswork/howler-audio-manager';
+
+import AudioManagerDefault from '@jswork/howler-audio-manager'; // 同一个类
+```
+
+类型也能从包根 import：`AudioManagerOptions` / `HowlSettings` / `HowlerLike` / `PlayOptions` / `PlayUrlOptions` / `PreloadUrlOptions` / `UrlHowlOptions` / `AudioEventType` / `AudioEventPayload` / `EventSubscription` / `SoundResourceMap` / `PreloadState`。
+
+## AudioManager
+
+### 构造
+
+```ts
+new AudioManager<K>(options?: AudioManagerOptions, inject?: { HowlClass?: typeof Howl; HowlerObj?: HowlerLike })
+```
+
+| 参数 | 说明 |
+| --- | --- |
+| `options.defaultVolume` | 初始全局音量，默认 `1`。构造时就调用一次 `Howler.volume()` |
+| `options.howl` | 应用到每个 Howl 的默认参数（`src` / `preload` 会被覆盖） |
+| `inject` | 注入 Howl / Howler 替身，测试用；生产中不需要 |
+
+### 音效（effectCache）
+
+| 成员 | 签名 |
+| --- | --- |
+| `loadEffect` | `(key: K, url: string) => void` |
+| `loadEffects` | `(map: Record<K, string>) => void` |
+| `hasEffect` | `(key: K) => boolean` |
+| `playEffect` | `(key: K, options?: PlayOptions) => number \| undefined` |
+| `stopEffect` | `(key: K) => void` |
+| `removeEffect` | `(key: K) => void` |
+
+### URL 音频（urlAudioCache）
+
+| 成员 | 签名 |
+| --- | --- |
+| `playUrl` | `(url: string, options?: PlayUrlOptions) => number` |
+| `stopUrl` | `(url: string) => void` |
+| `preloadUrl` | `(url: string, options?: PreloadUrlOptions) => Promise<void>` |
+| `preloadUrls` | `(urls: string[], options?: PreloadUrlOptions) => Promise<void[]>` |
+
+### 全局
+
+| 成员 | 签名 | 说明 |
+| --- | --- | --- |
+| `getGlobalVolume` | `() => number` | 读 manager 记录的全局音量 |
+| `setGlobalVolume` | `(volume: number) => void` | 写入并调 `Howler.volume()`，发 `volume` 事件 |
+| `mute` | `(muted: boolean) => void` | 透传 `Howler.mute()` |
+| `stopAll` | `() => void` | howler 全局 stop（含单例通道记录） |
+| `destroy` | `() => void` | 卸载所有 Howl、清空两个缓存、进行中的预加载和监听 |
+
+### 事件
+
+| 成员 | 签名 |
+| --- | --- |
+| `on` | `(event: AudioEventType, handler: (payload: AudioEventPayload<K>) => void) => EventSubscription` |
+
+## React
+
+| 导出 | 签名 |
+| --- | --- |
+| `AudioManagerProvider` | `({ manager, children }) => JSX` |
+| `useAudio` | `() => AudioManager<K>`（Provider 外抛错） |
+| `useAudioEvent` | `(event, handler) => void` |
+| `useGlobalVolume` | `() => [number, (volume: number) => void]` |
+| `usePreload` | `(urls: string[]) => PreloadState` |
+
+`PreloadState = { status: 'idle' | 'loading' | 'loaded' | 'error'; error: unknown }`
+
+## 产物
+
+| 文件 | 说明 |
+| --- | --- |
+| `dist/index.mjs` | ESM |
+| `dist/index.cjs` | CJS（包是 `type: module`，必须 `.cjs` 后缀） |
+| `dist/index.d.ts` | 单文件声明（api-extractor 打包，含内联的 Howl 类型） |
+
+`howler` / `react` 都不打进产物。

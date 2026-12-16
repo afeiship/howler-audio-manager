@@ -10,7 +10,8 @@ import type {
   AudioEventType,
   AudioEventPayload,
   EventSubscription,
-  SoundResourceMap
+  SoundResourceMap,
+  HowlerLike
 } from './types';
 
 export class AudioManager<K extends string | number = string> {
@@ -23,11 +24,11 @@ export class AudioManager<K extends string | number = string> {
   private listeners = new Map<AudioEventType, Set<(payload: AudioEventPayload<K>) => void>>();
 
   private HowlConstructor: typeof Howl;
-  private HowlerInstance: typeof Howler;
+  private HowlerInstance: HowlerLike;
 
   constructor(
     options?: AudioManagerOptions,
-    inject?: { HowlClass?: typeof Howl; HowlerObj?: typeof Howler }
+    inject?: { HowlClass?: typeof Howl; HowlerObj?: HowlerLike }
   ) {
     this.HowlConstructor = inject?.HowlClass ?? Howl;
     this.HowlerInstance = inject?.HowlerObj ?? Howler;
@@ -62,7 +63,7 @@ export class AudioManager<K extends string | number = string> {
   loadEffects(map: SoundResourceMap<K>): void {
     Object.keys(map).forEach((key) => {
       const typedKey = (isNaN(Number(key)) ? key : Number(key)) as K;
-      this.loadEffect(typedKey, map[key as any]);
+      this.loadEffect(typedKey, map[typedKey]);
     });
   }
 

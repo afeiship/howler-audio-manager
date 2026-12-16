@@ -4,10 +4,17 @@ coverage
 npm-debug.log
 yarn.lock
 package-lock.json
-pnpm-lock.yaml
-
 .DS_Store
 .idea
 .vscode
-.superpowers
+
+# build output
 dist
+doc_build
+.rspress
+
+# tooling
+worktrees
+.superpowers
+.workbuddy
+.tmp

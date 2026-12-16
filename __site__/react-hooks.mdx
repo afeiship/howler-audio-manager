@@ -1,0 +1,67 @@
+import { ReactDemo } from './_demos/react-demo';
+
+# React 接入
+
+`react` 是可选的 peer 依赖：不 import `@jswork/howler-audio-manager/react` 就不会用到它，非 React 项目不受影响。
+
+```tsx
+import { AudioManager } from '@jswork/howler-audio-manager';
+import { AudioManagerProvider, useAudio, useGlobalVolume } from '@jswork/howler-audio-manager';
+
+const manager = new AudioManager<Sfx>();
+manager.loadEffects(SOUNDS);
+
+export function App() {
+  return (
+    <AudioManagerProvider manager={manager}>
+      <Panel />
+    </AudioManagerProvider>
+  );
+}
+
+function Panel() {
+  const audio = useAudio<Sfx>();
+  const [volume, setVolume] = useGlobalVolume();
+  return (
+    <>
+      <button onClick={() => audio.playEffect('click')}>click</button>
+      <input type="range" value={volume} onChange={(e) => setVolume(Number(e.target.value))} />
+    </>
+  );
+}
+```
+
+## Provider 的形状
+
+```ts
+AudioManagerProvider({ manager, children })
+```
+
+刻意把实例当 prop 传，而不是在 Provider 内部 `new`：manager 通常是模块级单例或由应用初始化（比如配合 `howl` 默认参数、注入测试替身），Provider 只负责把它放进 context。
+
+## 四个 hook
+
+| hook | 作用 |
+| --- | --- |
+| `useAudio<K>()` | 取 manager；不在 Provider 内会抛错（早失败，比静默不响好排查） |
+| `useAudioEvent(event, handler)` | 订阅事件，卸载自动 `destroy`；handler 存在 ref 里，永远是最新闭包 |
+| `useGlobalVolume()` | 双向绑定全局音量：返回 `[volume, setVolume]`，别处改了也会同步回来 |
+| `usePreload(urls)` | 预加载一组 URL，返回 `{ status: 'idle' \| 'loading' \| 'loaded' \| 'error', error }` |
+
+`usePreload` 用 `JSON.stringify(urls)` 做依赖，所以**内联数组字面量不会导致死循环**，但每次渲染都会重新序列化，较长列表建议自己 `useMemo`。
+
+## 在线示例
+
+<ReactDemo />
+
+## 卸载时机
+
+hooks 会自己退订事件，但不会替你 `destroy()` manager —— `destroy()` 会卸载所有 Howl，属于应用级清理：
+
+```tsx
+useEffect(() => {
+  return () => manager.destroy(); // 只在应用真的卸载时做
+}, []);
+```
+
+在路由级组件里随手 `destroy()` 会把别的页面正在播的音频一起掐掉。

@@ -1,5 +1,5 @@
 import type React from 'react';
-import { describe, test, expect, beforeEach, spyOn } from 'bun:test';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { AudioManager } from '../src';
 import { AudioManagerProvider, useAudio, useAudioEvent, useGlobalVolume, usePreload } from '../src/react';
@@ -21,7 +21,7 @@ describe('React hooks - Provider / useAudio / useAudioEvent', () => {
   );
 
   test('useAudio should throw when used outside provider', () => {
-    const spy = spyOn(console, 'error').mockImplementation(() => {});
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => renderHook(() => useAudio())).toThrow(
       'useAudio must be used within an <AudioManagerProvider>'
     );

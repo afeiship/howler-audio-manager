@@ -1,0 +1,71 @@
+import { EventsDemo } from './_demos/events-demo';
+
+# 事件
+
+除了「每次调用里的回调」，manager 还有一条全局事件总线：一个订阅同时看音效和 URL 音频。
+
+```ts
+const sub = audio.on('end', (payload) => {
+  console.log(payload);
+});
+sub.destroy();
+```
+
+## 事件类型
+
+| 事件 | 触发时机 |
+| --- | --- |
+| `load` | Howl 加载完成（含失败前的成功加载） |
+| `play` | 真正开始播放 |
+| `end` | 自然播放结束 |
+| `stop` | 被 `stop` 掉（包括被单例通道挤掉、被重新播放打断） |
+| `error` | `loaderror` / `playerror` |
+| `volume` | `setGlobalVolume` 被调用 |
+
+`pause` 在类型里保留但当前实现不会主动触发（manager 不做暂停管理）。
+
+## payload
+
+```ts
+interface AudioEventPayload<K> {
+  type: 'effect' | 'url' | 'manager'; // 哪一类来源
+  key?: K;        // type=effect 时的枚举 key
+  url?: string;   // type=url 时的地址
+  soundId?: number;
+  volume?: number; // type=manager
+  error?: unknown;
+}
+```
+
+判断来源就看 `type`，比「猜 payload 里有没有 key」稳。
+
+## 退订
+
+```ts
+const sub = audio.on('play', handler);
+sub.destroy();
+```
+
+没有 `off()`：一个订阅对应一个 `{ destroy }`。重复 `destroy()` 幂等。
+
+## 回调里抛错
+
+某个监听抛异常只会被 `console.error` 记下，不影响其它监听，也不会冒泡到 `playEffect` 调用处。所以别指望 `try/catch` 住事件回调的错误。
+
+## 在线示例
+
+<EventsDemo />
+
+## 和 per-call 回调的关系
+
+两者并存、互不影响：
+
+```ts
+audio.playEffect('success', {
+  onEnd: () => console.log('这次播放结束了') // 只对这一次有效
+});
+
+audio.on('end', (payload) => console.log(payload)); // 每次结束都收到
+```
+
+per-call 回调适合「这次播放完了做件事」，事件总线适合埋点、统一日志、驱动 UI 状态。

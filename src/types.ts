@@ -1,5 +1,18 @@
 import type { HowlOptions } from 'howler';
 
+/**
+ * `howler` 全局单例 `Howler` 的结构化类型。
+ *
+ * 为什么不直接用 `typeof Howler`：`@types/howler` 用 `export { Howler }` 把一个
+ * 全局 `var` 当导出，api-extractor 分析时会报 "Unable to analyze the export Howler"，
+ * 单文件 d.ts 就出不来。这里只声明管理类真正用到的三个方法。
+ */
+export interface HowlerLike {
+  volume(volume?: number): unknown;
+  mute(muted: boolean): unknown;
+  stop(): unknown;
+}
+
 /** Howler options that callers may override; `src` and `preload` are managed by AudioManager. */
 export type HowlSettings = Partial<Omit<HowlOptions, 'src'>>;
 

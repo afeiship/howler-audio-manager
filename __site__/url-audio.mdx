@@ -1,0 +1,59 @@
+import { UrlDemo } from './_demos/url-demo';
+
+# URL 音频
+
+语音、讲解、TTS、BGM 这类「运行时才知道地址」的音频走 `urlAudioCache`：以完整 URL 为索引，同一段音频只建一个 `Howl`。
+
+```ts
+audio.playUrl('https://cdn.example.com/voice/lesson-01.mp3', {
+  singleton: true,
+  loop: false,
+  onStart: () => console.log('started'),
+  onEnd: () => console.log('ended')
+});
+```
+
+## 单例通道
+
+默认 `singleton: true`：**不同 URL 之间**也只有一个能响，播新的会停掉正在响的那个。
+
+```ts
+audio.playUrl(urlA);            // 响
+audio.playUrl(urlB);            // A 被 stop，只留 B
+audio.playUrl(urlB, { singleton: false }); // B 不再抢通道
+```
+
+同一个 URL 重复播放时，无论 `singleton` 是什么都会先 `stop()` —— 这是在防叠音，不是通道管理。
+
+## 预加载
+
+```ts
+await audio.preloadUrl(url);        // 单个
+await audio.preloadUrls([a, b, c]); // 批量，Promise.all
+preloadUrl(url, { html5: true });   // 远端音频 XHR 解码失败时改用 <audio>
+```
+
+- 已经 `loaded` 的直接 resolve；同一个 URL 正在加载时复用同一个 Promise（不会重复发请求）。
+- 加载失败后该 URL 会从缓存里删掉，下次 `preloadUrl` 会重建实例重试。
+- `playUrl` 内部也会按需创建实例，所以「先 play 后 preload」也不会重复请求。
+
+## 在线示例
+
+先点 `voice-a` 再点 `voice-b`，然后勾掉 `singleton` 再试一次，差别很明显：
+
+<UrlDemo />
+
+## 播放选项
+
+| 选项 | 类型 | 说明 |
+| --- | --- | --- |
+| `singleton` | `boolean` | 是否抢占全局通道，默认 `true` |
+| `loop` | `boolean` | 是否循环 |
+| `volume` | `number` | 本次播放音量，`end` / `stop` 后还原 |
+| `html5` | `boolean` | 这一段音频改用 HTML5 Audio |
+| `onStart` / `onEnd` / `onStop` / `onError` | 回调 | 每次播放独立的回调 |
+
+## 边界
+
+- `stopUrl(url)` 只停指定 URL；`stopAll()` 是 howler 的全局 stop，会连带停掉音效。
+- URL 音频切歌是一个「信任调用方」的设计：manager 不知道哪段该独占，只按 `singleton` 给你默认行为。
