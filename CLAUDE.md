@@ -51,5 +51,5 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `rspress.config.ts` 在仓库根，`root` 指向 `__site__/`；**不要给包名加 alias**（rspack 会 panic），demo 用相对路径 `../../src` 引源码
 - demo 全部包在 `__site__/_demos/stage.tsx` 的 `Stage` 里：howler 需要浏览器环境，SSG 阶段不能求值，`Stage` 用 `useMounted` 做「挂载后才渲染」
 - audio manager 由 `_demos/manager.ts` 的 `getManager()` 懒创建，不要在模块顶层 `new AudioManager()`
-- demo 音频是脚本生成的 WAV，放在 `__site__/public/audio/`，用 `AUDIO('x.wav')` 拼上 `__DOC_BASE__`
+- demo 音频放在 `__site__/public/audio/`，用 `AUDIO('x.ext')` 拼上 `__DOC_BASE__`：音效 / BGM 是脚本合成的 WAV，两段语音是 `elp tts` 生成的真实 TTS MP3（`voice-a.mp3` / `voice-b.mp3`）
 - `__site__/public/sw.js` + `_pwa-update.tsx` 提供 PWA 更新提示；SW 不调 `skipWaiting()`

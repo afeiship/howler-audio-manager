@@ -17,8 +17,9 @@ export const EFFECT_URLS: Record<SfxKey, string> = {
 };
 
 export const URLS = {
-  voiceA: AUDIO('voice-a.wav'),
-  voiceB: AUDIO('voice-b.wav'),
+  // 真实 TTS 语音（elp tts 生成，24kHz MP3）：对应线上「听力题朗读 / 口语反馈」这类动态音频
+  voiceA: AUDIO('voice-a.mp3'),
+  voiceB: AUDIO('voice-b.mp3'),
   bgm: AUDIO('bgm.wav')
 };
 
