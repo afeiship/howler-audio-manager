@@ -1,6 +1,6 @@
 {
   "name": "@jswork/howler-audio-manager",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Howler.js audio manager, enum-driven sounds for H5.",
   "type": "module",
   "npmClient": "pnpm",
