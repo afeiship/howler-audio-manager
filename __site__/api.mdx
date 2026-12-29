@@ -28,15 +28,16 @@ new AudioManager<K>(options?: AudioManagerOptions, inject?: { HowlClass?: typeof
 | 参数 | 说明 |
 | --- | --- |
 | `options.defaultVolume` | 初始全局音量，默认 `1`。构造时就调用一次 `Howler.volume()` |
-| `options.howl` | 应用到每个 Howl 的默认参数（`src` / `preload` 会被覆盖） |
+| `options.html5` | 默认播放通道：`true` = HTML5 `<audio>`（Howler `html5: true`），`false` = Web Audio，默认 `false`。本库不做浏览器 / UA 判断，要不要走 HTML5 由业务决定 |
+| `options.howl` | 应用到每个 Howl 的默认参数（`src` / `preload` 会被覆盖）；`howl.html5` 作为 `options.html5` 的兜底 |
 | `inject` | 注入 Howl / Howler 替身，测试用；生产中不需要 |
 
 ### 音效（effectCache）
 
 | 成员 | 签名 |
 | --- | --- |
-| `loadEffect` | `(key: K, url: string) => void` |
-| `loadEffects` | `(map: Record<K, string>) => void` |
+| `loadEffect` | `(key: K, url: string, options?: UrlHowlOptions) => void` |
+| `loadEffects` | `(map: Record<K, string>, options?: UrlHowlOptions) => void` |
 | `hasEffect` | `(key: K) => boolean` |
 | `playEffect` | `(key: K, options?: PlayOptions) => number \| undefined` |
 | `stopEffect` | `(key: K) => void` |
@@ -55,6 +56,7 @@ new AudioManager<K>(options?: AudioManagerOptions, inject?: { HowlClass?: typeof
 
 | 成员 | 签名 | 说明 |
 | --- | --- | --- |
+| `getHtml5` | `() => boolean` | 读本 manager 的默认通道（`true` = HTML5 `<audio>`） |
 | `getGlobalVolume` | `() => number` | 读 manager 记录的全局音量 |
 | `setGlobalVolume` | `(volume: number) => void` | 写入并调 `Howler.volume()`，发 `volume` 事件 |
 | `mute` | `(muted: boolean) => void` | 透传 `Howler.mute()` |

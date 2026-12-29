@@ -15,6 +15,7 @@
 - **Preload strategy**: effects preload eagerly (`preload: true`) for zero-latency feedback; URLs preload on demand or via `preloadUrl(s)`.
 - **Zero memory leak**: `destroy()` unloads every `Howl`, clears both caches and all event listeners — safe for SPA route unmounts.
 - **Dual-layer events**: per-call callbacks (`onStart`/`onEnd`/`onError`/`onStop`) plus a global event bus whose subscription returns `{ destroy }` — no `off()` needed.
+- **Explicit playback channel**: `html5: true` puts every `Howl` on an HTML5 `<audio>` element (keep playback audible when the iPhone silent switch is on), `false` keeps Howler's Web Audio. No UA sniffing — the consumer decides; per-call overrides rebuild a cached howl when the channel changes.
 - **React ready**: optional Provider + hooks (`useAudio`, `useAudioEvent`, `useGlobalVolume`, `usePreload`) with auto cleanup — `react` is an optional peer dependency, non-React projects are unaffected.
 
 ## Documentation
@@ -68,6 +69,26 @@ audioManager.playUrl('https://cdn.example.com/voice/lesson-01.mp3', {
 // 6. Clean up on page/component unmount
 audioManager.destroy();
 ```
+
+## Playback channel (Web Audio vs HTML5 `<audio>`)
+
+Howler can play the same file through two channels, and the difference matters on iOS:
+
+| Channel | How to enable | Behaviour |
+| --- | --- | --- |
+| Web Audio (default) | nothing to configure | low latency, precise volume / loop control; on iOS it maps to the ambient session, so the **Ring/Silent switch mutes it** |
+| HTML5 `<audio>` | `html5: true` | goes through the media (playback) session, so it **still plays while the silent switch is on**; subject to autoplay policies, and `<audio>.volume` is read-only on iOS (use hardware volume keys) |
+
+The library never sniffs the browser or the platform — the consumer decides and passes an explicit value:
+
+```typescript
+const audioManager = new AudioManager({ html5: true }); // default channel for every Howl
+audioManager.loadEffect(SoundEffect.Click, '/audio/click.mp3', { html5: false }); // per-load override
+audioManager.playUrl('/tts/001.mp3', { html5: true }); // per-play override
+audioManager.getHtml5(); // → true
+```
+
+A cached URL whose requested channel differs from the cached instance is **rebuilt** (the old Howl is stopped and unloaded) — Howler only reads `html5` at construction time. Same-channel replays keep reusing the cache.
 
 ## React Hooks
 

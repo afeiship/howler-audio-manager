@@ -478,3 +478,96 @@ describe('AudioManager - Global Volume', () => {
     expect(manager.getGlobalVolume()).toBe(0.9);
   });
 });
+
+describe('AudioManager - Playback Channel', () => {
+  const inject = { HowlClass: MockHowl as any, HowlerObj: MockHowler as any };
+  const URL = 'https://example.com/voice.mp3';
+  const CLICK = 'https://example.com/click.mp3';
+
+  beforeEach(() => {
+    MockHowler.reset();
+  });
+
+  test('defaults to the Web Audio channel and reports it', () => {
+    const manager = new AudioManager({}, inject);
+
+    expect(manager.getHtml5()).toBe(false);
+
+    manager.loadEffect('click', CLICK);
+    expect(createdHowls[0].options.html5).toBe(false);
+  });
+
+  test('html5: true routes effects and url audio through the audio element', () => {
+    const manager = new AudioManager({ html5: true }, inject);
+
+    expect(manager.getHtml5()).toBe(true);
+
+    manager.loadEffect('click', CLICK);
+    manager.playUrl(URL);
+
+    expect(createdHowls.map((howl) => howl.options.html5)).toEqual([true, true]);
+  });
+
+  test('falls back to howl.html5 when the shorthand is absent', () => {
+    const manager = new AudioManager({ howl: { html5: true } }, inject);
+
+    expect(manager.getHtml5()).toBe(true);
+
+    manager.playUrl(URL);
+    expect(createdHowls[0].options.html5).toBe(true);
+  });
+
+  test('per-call html5 overrides the manager default', () => {
+    const manager = new AudioManager({}, inject);
+
+    manager.playUrl(URL, { html5: true });
+    expect(createdHowls[0].options.html5).toBe(true);
+
+    manager.loadEffect('click', CLICK, { html5: true });
+    expect(createdHowls[1].options.html5).toBe(true);
+  });
+
+  test('loadEffects forwards the per-load channel override', () => {
+    const manager = new AudioManager({}, inject);
+
+    manager.loadEffects({ click: CLICK, fail: CLICK }, { html5: true });
+
+    expect(createdHowls.map((howl) => howl.options.html5)).toEqual([true, true]);
+  });
+
+  test('reuses the cached url howl while the channel matches', () => {
+    const manager = new AudioManager({ html5: true }, inject);
+
+    manager.playUrl(URL);
+    manager.playUrl(URL);
+
+    expect(createdHowls).toHaveLength(1);
+  });
+
+  test('rebuilds the cached url howl when the requested channel changes', () => {
+    const manager = new AudioManager({ html5: true }, inject);
+
+    manager.playUrl(URL);
+    const audioChannelHowl = createdHowls[0];
+
+    manager.playUrl(URL, { html5: false });
+
+    expect(createdHowls).toHaveLength(2);
+    expect(audioChannelHowl.unloadCalls).toBe(1);
+    expect(createdHowls[1].options.html5).toBe(false);
+
+    // 同通道再播一次继续复用，不会无脑重建
+    manager.playUrl(URL, { html5: false });
+    expect(createdHowls).toHaveLength(2);
+  });
+
+  test('preloadUrl rebuilds when the channel differs from the cached instance', async () => {
+    const manager = new AudioManager({ html5: true }, inject);
+
+    manager.playUrl(URL);
+    await manager.preloadUrl(URL, { html5: false });
+
+    expect(createdHowls).toHaveLength(2);
+    expect(createdHowls[1].options.html5).toBe(false);
+  });
+});

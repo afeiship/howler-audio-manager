@@ -30,6 +30,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `playUrl` 的 `singleton`（默认 true）管的是**不同 URL 之间**的抢占；同一个 URL 重复播放无论 `singleton` 与否都先 `stop()`
 - `preloadUrl` 对同一 URL 复用进行中的 Promise；加载失败会从缓存删除，下次重建重试
 - `setGlobalVolume` / `mute` 走的是 howler 全局，不改单个 Howl 的 `volume`，否则会与 `options.volume` 相乘
+- 播放通道（`html5`）只在 Howl 构造时生效：默认值来自 `options.html5`，其次 `options.howl.html5`，缺省 Web Audio；每次请求用 `resolveHtml5` 解析 per-call 覆盖，`ensureUrlHowl` 发现「请求通道 ≠ 缓存通道」就 stop + unload 后重建，并同步 `urlHtml5` 记录。**本库不做任何 UA / 平台判断**，要不要 HTML5 通道（例如 iOS 静音开关场景）由业务显式传入
 - `destroy()` 卸载所有 Howl + 清两个缓存 + 清预加载表 + 清监听 + 重置单例通道
 - 事件在 `emit` 里 `try/catch` 包裹回调，单个监听抛错只 `console.error`，不影响播放
 

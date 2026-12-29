@@ -19,12 +19,26 @@ export type HowlSettings = Partial<Omit<HowlOptions, 'src'>>;
 export interface AudioManagerOptions {
   /** Default global volume (0.0 to 1.0), defaults to 1.0 */
   defaultVolume?: number;
+  /**
+   * 默认播放通道：`true` = HTML5 `<audio>`（Howler `html5: true`），`false` = Howler 默认的
+   * Web Audio。只管辖本 manager 创建的 Howl，缺省 `false`。
+   *
+   * 本库不做浏览器 / UA 嗅探：要不要走 HTML5 通道由业务决定。典型场景是 iPhone 侧边
+   * Ring/Silent 开关——`<audio>` 走 media(playback) 通道，静音下仍然出声；Web Audio 默认
+   * 映射到 ambient，会被静音开关掐掉。
+   * @default false
+   */
+  html5?: boolean;
   /** Default Howler options applied to every Howl instance created by this manager. */
   howl?: HowlSettings;
 }
 
+/** 单个 Howl 的通道与 Howler 选项覆盖（URL 音频与预设音效共用）。 */
 export interface UrlHowlOptions {
-  /** Shorthand for forcing HTML5 Audio for this URL, useful when remote audio cannot be decoded through XHR. */
+  /**
+   * 单个实例的通道覆盖：`true` = HTML5 `<audio>`，`false` = Web Audio；缺省沿用 manager 的 `html5`。
+   * 对已缓存的 URL 同样生效：通道与缓存不一致时会重建该 Howl（Howler 的 `html5` 只能在构造时决定）。
+   */
   html5?: boolean;
   /** Additional Howler options applied when this URL's Howl instance is created. */
   howl?: HowlSettings;

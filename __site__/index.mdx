@@ -43,6 +43,31 @@ audio.playEffect(Sfx.Success);
 audio.destroy();
 ```
 
+## 播放通道：Web Audio 还是 HTML5 `<audio>`
+
+Howler 同一份音频可以走两条通道，行为差别在 iOS 上尤其明显：
+
+| 通道 | 怎么开 | 特点 |
+| --- | --- | --- |
+| Web Audio（默认） | 不配置 | 延迟低、音量和循环可精确控制；但 iOS 上映射到 ambient，**侧边静音开关打开时不出声** |
+| HTML5 `<audio>` | `html5: true` | 走 media(playback) 通道，**静音开关打开时照样出声**；代价是受浏览器自动播放策略约束，iOS 上 `<audio>.volume` 只读（音量交给硬件键） |
+
+**要不要切通道由业务决定，这个库不做浏览器 / UA 判断**——它只认你给的值：
+
+```ts
+// 1. 构造时定默认通道（影响该 manager 创建的所有 Howl）
+const audio = new AudioManager({ html5: true });
+
+// 2. 单次覆盖：预设音效与 URL 音频都支持
+audio.loadEffect(Sfx.Click, '/audio/click.mp3', { html5: false });
+audio.playUrl('/tts/001.mp3', { html5: true });
+
+// 3. 读当前默认通道
+audio.getHtml5(); // → true
+```
+
+缓存过的 URL 换通道会**重建**该 Howl（正在播的会先 `stop()`），因为 Howler 的 `html5` 只在构造时决定；同通道重复播放仍然复用缓存。
+
 ## 在线试听
 
 下面的按钮会真的出声（音频文件就放在文档站里）：
